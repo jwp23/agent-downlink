@@ -9,8 +9,6 @@ import (
 	"github.com/jwp23/agent-downlink/internal/config"
 )
 
-// Never dispatch setup without --no-timer here: it would install a real schedule for the user
-// running the tests.
 func TestSetupCommandWithNoTimer(t *testing.T) {
 	e, stdout, stderr := testEnv(t)
 	e.stdin = strings.NewReader("laptop\nscratch-bucket\n000placeholderkeyid\nK000placeholderkey\n\n")

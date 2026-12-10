@@ -136,3 +136,24 @@ func TestOwnBinaryResolvesTheTestBinary(t *testing.T) {
 		t.Error("ownBinary() = empty path")
 	}
 }
+
+// A test that does not ask for a fake scheduler must still be unable to touch the schedule of
+// the user running it: under mutation testing, any code path may reach the scheduler.
+func TestDefaultSchedulerRunsNoSystemTool(t *testing.T) {
+	bin := t.TempDir()
+	calls := filepath.Join(bin, "calls")
+	for _, name := range []string{"systemctl", "launchctl"} {
+		script := "#!/bin/sh\necho \"$0 $*\" >> '" + calls + "'\n"
+		if err := os.WriteFile(filepath.Join(bin, name), []byte(script), 0o755); err != nil {
+			t.Fatal(err)
+		}
+	}
+	t.Setenv("PATH", bin)
+	s := newScheduler(t.TempDir(), "/usr/local/bin/agent-downlink")
+	for _, call := range []func() error{s.Install, s.Remove} {
+		_ = call() // the outcome does not matter, only that nothing ran
+	}
+	if ran, err := os.ReadFile(calls); err == nil {
+		t.Errorf("the default scheduler ran system tools:\n%s", ran)
+	}
+}

@@ -2,9 +2,27 @@ package main
 
 import (
 	"bytes"
+	"errors"
+	"os"
 	"strings"
 	"testing"
+
+	"github.com/jwp23/agent-downlink/internal/scheduler"
 )
+
+// TestMain cuts every test in this package off from the schedule of the user running it. The
+// scheduler stops that user's real timer whatever home directory it is given, and a mutant of
+// a command's argument guard can reach it from a test that never meant to.
+func TestMain(m *testing.M) {
+	newScheduler = func(home, binary string) *scheduler.Scheduler {
+		s := scheduler.New(home, binary)
+		s.Exec = func(string, ...string) error {
+			return errors.New("a test reached the scheduler without a fake")
+		}
+		return s
+	}
+	os.Exit(m.Run())
+}
 
 func testEnv(t *testing.T) (env, *bytes.Buffer, *bytes.Buffer) {
 	t.Helper()
